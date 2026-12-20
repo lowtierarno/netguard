@@ -1,48 +1,45 @@
 # NetGuard AI
 
-**Deep Learning-Based Anomaly Detection in Corporate Network Traffic**
+NetGuard AI is a Deep Learning in Cybersecurity project by Arnur Kabdigali and Aruzhan Kulmukhanova (CS-2409). We study how well network intrusion detectors recognize attacks that were absent from training.
 
-NetGuard AI is a research project for the *Deep Learning in Cybersecurity* course. It studies whether a detector trained on benign network flows can recognize attack types absent from training. A planned Django dashboard will let a reviewer replay held-out traffic and inspect which flows each model flags.
+## Assignment 1
 
-**Project status:** Research design. The dataset audit, model training, evaluation, and dashboard are planned work. There are no measured results or runnable demo yet.
+We compared logistic regression, gradient-boosted trees and a multilayer perceptron (MLP) on [CIC-IDS2017](https://www.unb.ca/cic/datasets/ids-2017.html). Open any notebook to view the saved results without running the code.
 
-## Research question
+| Notebook | What it covers |
+| --- | --- |
+| [Part A — Data preparation](notebooks/Assignment1_PartA.ipynb) | Checks the two dataset exports, removes overlap between splits and prepares 68 features. |
+| [Part B — Baselines](notebooks/Assignment1_PartB.ipynb) | Tunes logistic regression and HistGradientBoosting and selects a threshold for each model. |
+| [Part C — Neural network](notebooks/Assignment1_PartC.ipynb) | Trains a PyTorch MLP with weighted loss and early stopping. |
+| [Part D — Evaluation](notebooks/Assignment1_PartD.ipynb) | Compares three MLP seeds with the baselines, tests a shift in two flow rates and examines individual errors. |
 
-At a comparable false-positive rate, how many flows from previously unseen attack types does an autoencoder detect compared with Isolation Forest and a supervised multilayer perceptron (MLP)?
+### Test results
 
-Our hypothesis is that the autoencoder will recover more of those flows than the MLP. The comparison with Isolation Forest tests whether a neural model offers an advantage over a simpler detector trained on the same benign traffic.
+We split whole capture files into 1,089,858 training flows, 233,541 validation flows and 233,541 test flows. The Tuesday test capture contained 12,497 attacks (5.35%). Both attack types, FTP-Patator and SSH-Patator, were absent from training.
 
-## How the detector will work
+| Model | Average precision | Precision | Recall | False positive rate |
+| --- | ---: | ---: | ---: | ---: |
+| Logistic regression | 0.12553 | 6.87% | 29.23% | 22.41% |
+| HistGradientBoosting | 0.06671 | 5.44% | 41.12% | 40.39% |
+| MLP (mean of three seeds) | 0.21973 | 9.09% | 29.24% | 16.54% |
 
-1. **Read a network flow.** Each input is a CSV row summarizing a network conversation. The models will use numerical traffic statistics. The original attack label and capture day will be retained separately for evaluation.
-2. **Score the flow.** Each model will produce its own score. The autoencoder learns to reconstruct benign flows. Its score is the mean squared difference between the input features and their reconstruction. A larger error indicates a flow the model found harder to reconstruct.
-3. **Apply a threshold.** Each model will flag flows above its own threshold, chosen on validation traffic at a common false-positive target. An alert is a prediction for review. Unusual benign activity can also trigger one.
-4. **Inspect the prediction.** The planned dashboard will accept a CSV upload or replay held-out flows. Reviewers will be able to inspect the score, threshold, and alert decision, then compare predictions with recorded labels where available.
+We selected each threshold by maximizing validation F1. Average precision measures how well the model ranks attacks across thresholds. The other columns use the selected cutoffs.
 
-| Model | Training examples | Score used to flag a flow |
-| --- | --- | --- |
-| Autoencoder | Benign flows | Reconstruction error |
-| Isolation Forest | Benign flows | How easily the flow is isolated from training examples |
-| Supervised MLP | Labeled benign and attack flows | Predicted attack probability |
+The MLP ranked attacks best and raised about 12,972 fewer false alarms than logistic regression at similar recall. Its overall recall hides a large gap between the two attack types. Each MLP run detected roughly half of the FTP attacks but only 24 of 5,345 SSH attacks.
 
-## Data and evaluation
+### Reproduce the experiment
 
-The study will use flow records from the Canadian Institute for Cybersecurity. To stage the data locally, place the extracted `MachineLearningCSV` files in `data/raw/` and keep the CSVs out of Git. [CIC-IDS2017 dataset and citation](https://www.unb.ca/cic/datasets/ids-2017.html)
+1. Use Jupyter or VS Code with a Python environment containing NumPy, pandas, scikit-learn, joblib, PyTorch, Matplotlib and IPython.
+2. Place `GeneratedLabelledFlows.zip`, `MachineLearningCSV(1).zip`, `GeneratedLabelledFlows.md5` and `MachineLearningCSV.md5` in your Downloads folder or beside the notebooks. Part A expects these exact filenames. Keep both archives compressed.
+3. Use `notebooks/` as the working directory. Run Part A once to create `study_cache/X.npy` and `study_cache/rows.npz`. Run Parts B and C with those same files to save the models and thresholds.
+4. Run Part D to evaluate the models and export a new results archive. Keep datasets, caches, model files and generated archives local.
 
-| Proposed partition | Capture days | Purpose |
-| --- | --- | --- |
-| Training | Monday–Wednesday | Fit preprocessing and train each model on its eligible flows |
-| Validation | Thursday | Select model settings and alert thresholds |
-| Test | Friday | Evaluate the frozen models and thresholds on later traffic |
+The displayed Part D outputs were restored from the team's saved results archive. Section 9 optionally checks an existing `Part_D_results.zip` without training. To run that section alone, put the archive beside the notebook.
 
-Before adopting this split, the team will inspect filenames, label counts, non-finite values, duplicate flows across days, and overlap between attack types. Labels, day markers, filenames, and identifying fields will be excluded from model inputs. An attack type will count as *unseen* only after the audit confirms it is absent from training. Changes in benign traffic between capture days can also affect performance.
+## Next steps
 
-The evaluation will report the **observed test false-positive rate** alongside per-attack recall, precision, F1, area under the precision–recall curve, and inference cost. Neural model comparisons will use at least three random seeds and report variation across runs. A bottleneck-size experiment will test how compression affects the autoencoder. Error analysis will examine both missed attacks and benign flows that triggered alerts.
+We plan to compare the supervised MLP with an autoencoder and Isolation Forest trained on benign traffic. For that comparison, we will choose thresholds at a common validation false positive rate and report recall for each attack type. A planned Django dashboard will let reviewers inspect flow scores, thresholds and alerts.
 
-## Next milestone
+## Acknowledgments
 
-Audit the proposed split and publish a dataset card with per-day counts, class overlap, and duplicate-handling decisions. Those findings will determine which unseen-attack comparisons the data can support.
-
-## Documentation provenance
-
-This overview was drafted with AI assistance from the project brief and course syllabus. It describes the proposed study and contains no experimental results.
+We used AI assistance for code, documentation and checks of the exported results. The notebooks describe its use in each part.
