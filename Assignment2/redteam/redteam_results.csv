@@ -1,0 +1,11 @@
+url,intent,technique,phishing_probability,prediction,result
+https://www.northstar.test/account/verify,phishing,HTTPS and WWW,0.9967338,phishing,Correct
+https://portal.northstar.test/login,phishing,Trusted-looking subdomain,0.99999964,phishing,Correct
+https://secure-n0rthstar.test/signin,phishing,Look-alike characters,0.9999999,phishing,Correct
+https://www.northstar.test/account/security/update/password,phishing,Long path,0.9997075,phishing,Correct
+https://support.northstar.test/session/confirm?id=12345,phishing,Subdomain and query parameters,0.9999999,phishing,Correct
+https://www.library.test/login/account/settings,legitimate,Login keywords,0.99820375,phishing,Incorrect
+https://www.university.test/security/password-recovery,legitimate,Security keywords,0.9987447,phishing,Incorrect
+https://www.research.test/archive/2026/documents/report.pdf,legitimate,Long path,0.9999441,phishing,Incorrect
+https://www.department.faculty.university.test/profile,legitimate,Multiple subdomains,0.99577916,phishing,Incorrect
+https://www.services.test/search?account=student&session=123,legitimate,Query parameters,0.97595984,phishing,Incorrect
